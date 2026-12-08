@@ -39,27 +39,20 @@ async fn main() -> Result<(), remotebrowser::Error> {
 
 Responses are typed structs, such as `Browser`, `BrowserStatusResponse`, and `BrowserConfig`. See [`examples/quickstart.rs`](examples/quickstart.rs) for a full run: launch, wait until running, connect, terminate.
 
-## Connect with Playwright
-
-`connect_url` gives the WebSocket URL of the [CDP](https://chromedevtools.github.io/devtools-protocol/) endpoint, and `auth_headers` gives the `Authorization` header that the connection needs. The API key never appears in the URL.
-
-With [`playwright-rs`](https://crates.io/crates/playwright-rs):
+### Connect with Playwright
 
 ```rust
 use playwright_rs::{ConnectOverCdpOptions, Playwright};
 
 let playwright = Playwright::launch().await?;
+let cdp_url = client.browsers().connect_url(&browser_id)?;
 let options = ConnectOverCdpOptions::new().headers(client.auth_headers());
-let browser = playwright
-    .chromium()
-    .connect_over_cdp(&client.browsers().connect_url(&browser_id)?, options)
-    .await?;
+let browser = playwright.chromium().connect_over_cdp(&cdp_url, options).await?;
 let page = browser.contexts()[0].new_page().await?;
 page.goto("https://example.com", None).await?;
 println!("{}", page.title().await?);
+page.close().await?;
 ```
-
-The full program is in [`examples/cdp.rs`](examples/cdp.rs). Any CDP library that can send a header on the WebSocket upgrade works the same way.
 
 ## API
 

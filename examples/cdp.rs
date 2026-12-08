@@ -28,14 +28,12 @@ async fn drive(client: &RemoteBrowser, browser_id: &str) -> Result<(), BoxError>
     }
 
     let playwright = Playwright::launch().await?;
+    let cdp_url = client.browsers().connect_url(browser_id)?;
     let options = ConnectOverCdpOptions::new().headers(client.auth_headers());
-    let browser = playwright
-        .chromium()
-        .connect_over_cdp(&client.browsers().connect_url(browser_id)?, options)
-        .await?;
+    let browser = playwright.chromium().connect_over_cdp(&cdp_url, options).await?;
     let page = browser.contexts()[0].new_page().await?;
     page.goto("https://example.com", None).await?;
     println!("{}", page.title().await?);
-    browser.close().await?;
+    page.close().await?;
     Ok(())
 }
