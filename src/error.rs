@@ -56,7 +56,6 @@ pub enum Error {
     /// The request got no response, for example because the server is down.
     #[error("Connection error.")]
     Connection(#[source] BoxError),
-    /// The request got no response in time.
     #[error("Request timed out.")]
     Timeout(#[source] BoxError),
     /// The API key or the base URL is not set.
@@ -68,10 +67,8 @@ pub enum Error {
     /// The server answered with success, but the body is not what the API documents.
     #[error("The response body is not valid: {source}")]
     InvalidResponse {
-        /// Why the body could not be read.
         #[source]
         source: serde_json::Error,
-        /// The body as it came.
         body: Value,
     },
 }
@@ -138,15 +135,12 @@ impl Error {
     }
 }
 
-/// An error response from the API.
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct ApiError {
-    /// The HTTP status code.
     pub status: u16,
     /// The parsed body: JSON, a string for a body that is not JSON, or `Null` for an empty body.
     pub body: Value,
-    /// The response headers.
     pub headers: HeaderMap,
 }
 

@@ -18,7 +18,6 @@ impl<'a> Browsers<'a> {
         Browsers { client }
     }
 
-    /// The settings of a browser that can change while it runs.
     pub fn config(&self) -> Config<'a> {
         Config { client: self.client }
     }
@@ -35,7 +34,6 @@ impl<'a> Browsers<'a> {
         self.client.request(Method::GET, BROWSERS, None).await
     }
 
-    /// The ID, status, description, OS and creation time of a browser.
     pub async fn retrieve(&self, browser_id: &str) -> Result<Browser, Error> {
         self.client
             .request(Method::GET, &browser_path(browser_id, "")?, None)
