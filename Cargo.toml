@@ -2,7 +2,6 @@
 name = "remotebrowser"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
 description = "Rust client for the Remote Browser REST API"
 license = "MIT"
 readme = "README.md"
