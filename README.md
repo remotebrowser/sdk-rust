@@ -2,7 +2,7 @@
 
 Rust client for the [Remote Browser REST API](https://remotebrowser.ai/api/).
 
-It is async and runs on [Tokio](https://tokio.rs). It uses `reqwest` with rustls, so it does not need OpenSSL. Requires Rust 1.88 or later.
+It is async and runs on [Tokio](https://tokio.rs). It uses `reqwest` with rustls, so it does not need OpenSSL.
 
 ## Installation
 
