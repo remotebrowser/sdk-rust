@@ -1,5 +1,3 @@
-use std::fmt;
-
 use serde::{Deserialize, Serialize};
 
 /// The state of a browser.
@@ -95,45 +93,4 @@ pub struct CreateParams {
     /// It is the only setting that can change later, with `config().update`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub proxy: Option<String>,
-}
-
-/// The limits of a temporary CDP handle, for [`Browsers::create_handle`](crate::Browsers::create_handle).
-///
-/// Keep both as low as your tool allows, because anyone who holds the handle URL can drive the browser.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct HandleParams {
-    /// Seconds until the handle expires, 1 to 86400. Default 7200 (2 hours).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub ttl_seconds: Option<u32>,
-    /// How many connection attempts the handle allows, 1 to 100. Default 1, a one-time URL.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub usage_count: Option<u32>,
-}
-
-/// A temporary CDP handle.
-///
-/// `cdp_url` is a secret: anyone who holds it can drive the browser, and a URL is easy to
-/// leak, for example in logs, shell history or error messages. For this reason the `Debug`
-/// output hides it.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct Handle {
-    pub handle_id: String,
-    /// When the handle expires, in milliseconds since the Unix epoch.
-    pub expires_timestamp: i64,
-    /// How many connection attempts the handle allows.
-    pub usage_count: u32,
-    /// The WebSocket URL to connect to, with no header. The server shows it only once.
-    pub cdp_url: String,
-}
-
-impl fmt::Debug for Handle {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Handle")
-            .field("handle_id", &self.handle_id)
-            .field("expires_timestamp", &self.expires_timestamp)
-            .field("usage_count", &self.usage_count)
-            .field("cdp_url", &"<hidden>")
-            .finish()
-    }
 }

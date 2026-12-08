@@ -31,7 +31,7 @@ pub use client::{
     MAX_BACKOFF_DELAY, MAX_JITTER,
 };
 pub use error::{ApiError, BoxError, Error};
-pub use types::{Browser, BrowserConfig, BrowserStatus, BrowserStatusResponse, CreateParams, Handle, HandleParams};
+pub use types::{Browser, BrowserConfig, BrowserStatus, BrowserStatusResponse, CreateParams};
 
 /// The `reqwest` version this crate uses, for its `HeaderMap` and `Method` types.
 pub use reqwest;

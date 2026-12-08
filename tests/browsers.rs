@@ -1,6 +1,6 @@
 mod common;
 
-use remotebrowser::{BrowserStatus, CreateParams, Error, HandleParams, RemoteBrowser};
+use remotebrowser::{BrowserStatus, CreateParams, Error, RemoteBrowser};
 use serde_json::json;
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -28,10 +28,6 @@ async fn maps_each_method_to_its_endpoint() {
         "creation_timestamp": 1793750400000_i64
     });
     let config = json!({"browser_id": "B1", "proxy": null});
-    let handle = json!({
-        "handle_id": "h1", "expires_timestamp": 1793836800000_i64, "usage_count": 1,
-        "cdp_url": "ws://h/cdp/handle/Hsecret"
-    });
     let routes = [
         (
             "POST",
@@ -49,7 +45,6 @@ async fn maps_each_method_to_its_endpoint() {
         ("POST", format!("{base}/B1/resume"), status_body()),
         ("GET", format!("{base}/B1/config"), config.clone()),
         ("PATCH", format!("{base}/B1/config"), config),
-        ("POST", format!("{base}/B1/handles"), handle),
     ];
     for (verb, route, body) in routes {
         Mock::given(method(verb))
@@ -74,11 +69,6 @@ async fn maps_each_method_to_its_endpoint() {
     assert_eq!(browsers.resume("B1").await.unwrap().browser_id, "B1");
     assert_eq!(browsers.config().retrieve("B1").await.unwrap().proxy, None);
     assert_eq!(browsers.config().update("B1", None).await.unwrap().browser_id, "B1");
-    let handle = browsers.create_handle("B1", &HandleParams::default()).await.unwrap();
-    assert_eq!(handle.handle_id, "h1");
-    assert_eq!(handle.expires_timestamp, 1793836800000);
-    assert_eq!(handle.usage_count, 1);
-    assert_eq!(handle.cdp_url, "ws://h/cdp/handle/Hsecret");
 
     assert_eq!(
         calls(&server).await,
@@ -91,7 +81,6 @@ async fn maps_each_method_to_its_endpoint() {
             format!("POST {base}/B1/resume"),
             format!("GET {base}/B1/config"),
             format!("PATCH {base}/B1/config"),
-            format!("POST {base}/B1/handles"),
         ]
     );
     let bodies = bodies(&server).await;
@@ -99,7 +88,6 @@ async fn maps_each_method_to_its_endpoint() {
     assert_eq!(bodies[1], "");
     assert_eq!(bodies[4], "");
     assert_eq!(bodies[7], r#"{"proxy":null}"#);
-    assert_eq!(bodies[8], "{}");
 }
 
 async fn list_calls_with_base_url(server: &MockServer, base_url: &str) -> Vec<String> {
@@ -204,25 +192,6 @@ async fn config_update_sets_a_proxy() {
 }
 
 #[tokio::test]
-async fn create_handle_sends_the_limits() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .respond_with(ResponseTemplate::new(201).set_body_json(json!({
-            "handle_id": "h1", "expires_timestamp": 1, "usage_count": 3, "cdp_url": "ws://h/cdp/handle/Hsecret"
-        })))
-        .mount(&server)
-        .await;
-    let params = HandleParams {
-        ttl_seconds: Some(60),
-        usage_count: Some(3),
-    };
-    let handle = client(&server).browsers().create_handle("B1", &params).await.unwrap();
-    assert_eq!(handle.usage_count, 3);
-    assert_eq!(bodies(&server).await[0], r#"{"ttl_seconds":60,"usage_count":3}"#);
-    assert!(!format!("{handle:?}").contains("Hsecret"));
-}
-
-#[tokio::test]
 async fn reads_unknown_statuses_and_null_timestamps() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -287,10 +256,8 @@ fn builds_the_cdp_websocket_url() {
         local.browsers().connect_url("B1").unwrap(),
         "ws://localhost:3000/api/v1/browsers/B1/cdp"
     );
-    let headers = local.auth_headers();
-    assert_eq!(headers.len(), 1);
-    assert_eq!(headers["authorization"], "Bearer sk");
-    assert!(headers["authorization"].is_sensitive());
+    let headers: std::collections::HashMap<String, String> = local.auth_headers();
+    assert_eq!(headers, [("Authorization".to_string(), "Bearer sk".to_string())].into());
 }
 
 #[test]

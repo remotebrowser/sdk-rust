@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use remotebrowser::{BrowserStatus, CreateParams, Error, HandleParams, RemoteBrowser};
+use remotebrowser::{BrowserStatus, CreateParams, Error, RemoteBrowser};
 
 #[tokio::main]
 async fn main() -> Result<(), Error> {
@@ -37,12 +37,5 @@ async fn use_browser(client: &RemoteBrowser, browser_id: &str) -> Result<(), Err
     println!("Running after {:.1} s", started.elapsed().as_secs_f64());
 
     println!("CDP URL: {}", browsers.connect_url(browser_id)?);
-
-    let params = HandleParams {
-        ttl_seconds: Some(60),
-        usage_count: Some(1),
-    };
-    let handle = browsers.create_handle(browser_id, &params).await?;
-    println!("Handle {} expires at {} ms", handle.handle_id, handle.expires_timestamp);
     Ok(())
 }
