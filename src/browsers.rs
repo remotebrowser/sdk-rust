@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 
 use crate::client::RemoteBrowser;
 use crate::error::Error;
-use crate::types::{Browser, BrowserConfig, BrowserStatusResponse, CreateParams, Handle, HandleParams};
+use crate::types::{Browser, BrowserConfig, BrowserStatusResponse, CreateParams};
 
 const BROWSERS: &str = "/api/v1/browsers";
 
@@ -66,25 +66,13 @@ impl<'a> Browsers<'a> {
     /// WebSocket URL of the CDP endpoint.
     ///
     /// The connection needs the API key in the `Authorization` header, see
-    /// [`RemoteBrowser::auth_headers`]. This is the secure way to connect, because the key
-    /// never appears in the URL.
+    /// [`RemoteBrowser::auth_headers`], so the key never appears in the URL.
     pub fn connect_url(&self, browser_id: &str) -> Result<String, Error> {
         let mut url = self.client.endpoint(&browser_path(browser_id, "/cdp")?);
         let websocket_scheme = if url.scheme() == "https" { "wss" } else { "ws" };
         url.set_scheme(websocket_scheme)
             .map_err(|()| Error::InvalidArgument(format!("Cannot make a WebSocket URL from {url}")))?;
         Ok(url.into())
-    }
-
-    /// Create a temporary CDP URL that needs no header, for tools that cannot send the
-    /// `Authorization` header. Prefer [`connect_url`](Self::connect_url) when you can.
-    ///
-    /// The returned `cdp_url` is a secret: anyone who holds it can drive the browser, and a
-    /// URL is easy to leak, for example in logs, shell history or error messages. Keep both
-    /// limits in `params` as low as your tool allows.
-    pub async fn create_handle(&self, browser_id: &str, params: &HandleParams) -> Result<Handle, Error> {
-        let path = browser_path(browser_id, "/handles")?;
-        self.client.request_with_body(Method::POST, &path, Some(params)).await
     }
 }
 

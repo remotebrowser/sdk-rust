@@ -37,47 +37,22 @@ async fn main() -> Result<(), remotebrowser::Error> {
 
 `RemoteBrowser::new()` is the short form: it reads both environment variables and uses the defaults for the rest.
 
-Responses are typed structs, such as `Browser`, `BrowserStatusResponse`, `BrowserConfig` and `Handle`. See [`examples/quickstart.rs`](examples/quickstart.rs) for a full run: launch, wait until running, connect, terminate.
+Responses are typed structs, such as `Browser`, `BrowserStatusResponse`, and `BrowserConfig`. See [`examples/quickstart.rs`](examples/quickstart.rs) for a full run: launch, wait until running, connect, terminate.
 
-## Connect over CDP
-
-### Authenticated CDP
-
-Use this way whenever you can. `connect_url` gives the WebSocket URL of the [CDP](https://chromedevtools.github.io/devtools-protocol/) endpoint, and `auth_headers` gives the `Authorization` header that the connection needs. The API key never appears in the URL.
-
-This example uses [`tokio-tungstenite`](https://crates.io/crates/tokio-tungstenite) to send one CDP command:
+### Connect with Playwright
 
 ```rust
-use futures_util::{SinkExt, StreamExt};
-use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
+use playwright_rs::{ConnectOverCdpOptions, Playwright};
 
-let mut request = client.browsers().connect_url(&browser_id)?.into_client_request()?;
-request.headers_mut().extend(client.auth_headers());
-
-let (mut socket, _) = tokio_tungstenite::connect_async(request).await?;
-socket.send(Message::text(r#"{"id": 1, "method": "Browser.getVersion"}"#)).await?;
-println!("{}", socket.next().await.unwrap()?); // {"id":1,"result":{"product":"Chrome/...", ...}}
+let playwright = Playwright::launch().await?;
+let cdp_url = client.browsers().connect_url(&browser_id)?;
+let options = ConnectOverCdpOptions::new().headers(client.auth_headers());
+let browser = playwright.chromium().connect_over_cdp(&cdp_url, options).await?;
+let page = browser.contexts()[0].new_page().await?;
+page.goto("https://example.com", None).await?;
+println!("{}", page.title().await?);
+page.close().await?;
 ```
-
-The full program is in [`examples/cdp.rs`](examples/cdp.rs). Any CDP library that can send a header on the WebSocket upgrade works the same way.
-
-### Temporary CDP
-
-For tools that cannot send the `Authorization` header, `create_handle` makes a temporary CDP URL that needs no header:
-
-```rust
-use remotebrowser::HandleParams;
-
-let params = HandleParams {
-    ttl_seconds: Some(60), // default 7200 (2 hours), at most 86400
-    usage_count: Some(1),  // default 1, a one-time URL; at most 100
-};
-let handle = client.browsers().create_handle(&browser_id, &params).await?;
-connect_your_tool(&handle.cdp_url);
-```
-
-> [!WARNING]
-> The handle URL is a secret: anyone who holds it can drive the browser, and a URL is easy to leak, for example in logs, shell history, or error messages. Keep both limits as low as your tool allows. The `Debug` output of `Handle` hides the URL for this reason.
 
 ## API
 
@@ -91,7 +66,6 @@ connect_your_tool(&handle.cdp_url);
 | `client.browsers().resume(id)`                   | `POST /api/v1/browsers/{id}/resume`                                          |
 | `client.browsers().config().retrieve(id)`        | `GET /api/v1/browsers/{id}/config`                                           |
 | `client.browsers().config().update(id, proxy)`   | `PATCH /api/v1/browsers/{id}/config`                                         |
-| `client.browsers().create_handle(id, &params)`   | `POST /api/v1/browsers/{id}/handles`                                         |
 | `client.browsers().connect_url(id)`              | WebSocket URL for [CDP](https://chromedevtools.github.io/devtools-protocol/) |
 | `client.auth_headers()`                          | The `Authorization` header for CDP                                           |
 

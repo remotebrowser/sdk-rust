@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fmt;
 use std::hash::BuildHasher;
 use std::time::Duration;
@@ -78,10 +79,8 @@ impl RemoteBrowser {
     }
 
     /// Headers for connections the SDK does not make itself, such as CDP over WebSocket.
-    pub fn auth_headers(&self) -> HeaderMap {
-        let mut headers = HeaderMap::new();
-        headers.insert(AUTHORIZATION, self.headers[AUTHORIZATION].clone());
-        headers
+    pub fn auth_headers(&self) -> HashMap<String, String> {
+        HashMap::from([("Authorization".to_string(), format!("Bearer {}", self.api_key))])
     }
 
     pub fn api_key(&self) -> &str {

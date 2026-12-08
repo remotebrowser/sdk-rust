@@ -1,9 +1,7 @@
 use std::time::{Duration, Instant};
 
-use futures_util::{SinkExt, StreamExt};
-use remotebrowser::{BrowserStatus, CreateParams, HandleParams, RemoteBrowser};
-use serde_json::{json, Value};
-use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message};
+use playwright_rs::{ConnectOverCdpOptions, Playwright};
+use remotebrowser::{BrowserStatus, CreateParams, RemoteBrowser};
 
 type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -29,36 +27,13 @@ async fn drive(client: &RemoteBrowser, browser_id: &str) -> Result<(), BoxError>
         tokio::time::sleep(Duration::from_secs(2)).await;
     }
 
-    let mut request = client.browsers().connect_url(browser_id)?.into_client_request()?;
-    request.headers_mut().extend(client.auth_headers());
-    println!("With the API key: {}", browser_version(request).await?);
-
-    let params = HandleParams {
-        ttl_seconds: Some(60),
-        usage_count: Some(1),
-    };
-    let handle = client.browsers().create_handle(browser_id, &params).await?;
-    println!(
-        "With a handle: {}",
-        browser_version(handle.cdp_url.into_client_request()?).await?
-    );
+    let playwright = Playwright::launch().await?;
+    let cdp_url = client.browsers().connect_url(browser_id)?;
+    let options = ConnectOverCdpOptions::new().headers(client.auth_headers());
+    let browser = playwright.chromium().connect_over_cdp(&cdp_url, options).await?;
+    let page = browser.contexts()[0].new_page().await?;
+    page.goto("https://example.com", None).await?;
+    println!("{}", page.title().await?);
+    page.close().await?;
     Ok(())
-}
-
-async fn browser_version(
-    request: tokio_tungstenite::tungstenite::handshake::client::Request,
-) -> Result<String, BoxError> {
-    let (mut socket, _) = tokio_tungstenite::connect_async(request).await?;
-    let command = json!({"id": 1, "method": "Browser.getVersion"});
-    socket.send(Message::text(command.to_string())).await?;
-    while let Some(message) = socket.next().await {
-        if let Message::Text(text) = message? {
-            let reply: Value = serde_json::from_str(&text)?;
-            if reply["id"] == 1 {
-                socket.close(None).await?;
-                return Ok(reply["result"]["product"].as_str().unwrap_or_default().to_string());
-            }
-        }
-    }
-    Err("the connection closed before the reply".into())
 }
