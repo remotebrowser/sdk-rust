@@ -14,7 +14,6 @@ use crate::error::Error;
 
 /// How long to wait for the server, per attempt, by default.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
-/// How many times to retry a failed request by default.
 pub const DEFAULT_MAX_RETRIES: u32 = 2;
 /// The wait before the first retry, when the server sends no `Retry-After`. It doubles with each retry.
 pub const INITIAL_RETRY_DELAY: Duration = Duration::from_millis(500);
@@ -44,7 +43,6 @@ impl RemoteBrowser {
         Self::builder().build()
     }
 
-    /// A builder to set the API key, base URL, timeout, retries and headers.
     pub fn builder() -> RemoteBrowserBuilder {
         RemoteBrowserBuilder::default()
     }
@@ -73,7 +71,6 @@ impl RemoteBrowser {
         client
     }
 
-    /// The browsers of the API key's workspace.
     pub fn browsers(&self) -> Browsers<'_> {
         Browsers::new(self)
     }
@@ -106,7 +103,7 @@ impl RemoteBrowser {
         self.max_retries
     }
 
-    /// Send a request and parse the JSON response. A `body` of `None` sends no body.
+    /// Send a request and parse the JSON response.
     ///
     /// Use it for API calls that the SDK does not have a method for yet.
     pub async fn request<T: DeserializeOwned>(
@@ -236,7 +233,6 @@ impl RequestOptions {
         self
     }
 
-    /// How many times to retry a failed request.
     pub fn max_retries(mut self, max_retries: u32) -> Self {
         self.max_retries = Some(max_retries);
         self

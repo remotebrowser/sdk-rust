@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-/// The state of a browser.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
