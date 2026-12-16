@@ -144,6 +144,20 @@ cargo run --example quickstart
 cargo run --example cdp
 ```
 
+## Releasing
+
+Releases are published to crates.io by GitHub Actions, with no stored token:
+
+1. Bump `version` in `Cargo.toml`, run `cargo check` to update `Cargo.lock`, and merge to `main`.
+2. Tag the merge commit and push the tag:
+
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+
+The release workflow checks that the tag matches `Cargo.toml`, runs the tests, and publishes.
+
 ## License
 
 MIT
